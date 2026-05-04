@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INTO NATURE — An Immersive Experience</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Cinzel:wght@300;400&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --dawn-sky: #1a0a2e;
+  --forest-deep: #0a1a0e;
+  --forest-mid: #0d2b14;
+  --forest-light: #1a4a22;
+  --leaf-green: #2d6a35;
+  --sun-gold: #f4c842;
+  --sun-warm: #ff8c42;
+  --mist-white: rgba(255,255,255,0.08);
+  --water-blue: #1a3a5c;
+  --ocean-deep: #0a1e3d;
+  --night-purple: #0d0a1a;
+  --firefly: #aaff44;
+  --star-white: rgba(255,255,255,0.9);
+  --glass: rgba(255,255,255,0.05);
+  --glass-border: rgba(255,255,255,0.12);
+  --text-light: rgba(255,255,255,0.9);
+  --text-muted: rgba(255,255,255,0.5);
+  --easing: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --easing-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html { scroll-behavior: smooth; overflow-x: hidden; }
+
+body {
+  background: var(--dawn-sky);
+  color: var(--text-light);
+  font-family: 'Cormorant Garamond', serif;
+  cursor: none;
+  overflow-x: hidden;
+  user-select: none;
+}
+
+/* ── CURSOR ── */
+#cursor {
+  position: fixed; width: 12px; height: 12px;
+  background: rgba(255,255,255,0.9); border-radius: 50%;
+  pointer-events: none; z-index: 99999;
+  transform: translate(-50%, -50%);
+  transition: transform 0.1s ease, width 0.3s ease, height 0.3s ease;
+  mix-blend-mode: difference;
+}
+#cursor-trail {
+  position: fixed; width: 40px; height: 40px;
+  border: 1px solid rgba(255,255,255,0.3); border-radius: 50%;
+  pointer-events: none; z-index: 99998;
+  transform: translate(-50%, -50%);
+  transition: left 0.15s ease, top 0.15s ease, width 0.3s ease, height 0.3s ease;
+}
+
+/* ── LOADING ── */
+#loading-screen {
+  position: fixed; inset: 0; z-index: 10000;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: #020805; overflow: hidden;
+}
+#loading-screen canvas { position: absolute; inset: 0; }
+.loading-content { position: relative; z-index: 2; text-align: center; }
+.loading-title {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(2rem, 6vw, 5rem); font-weight: 300;
+  letter-spacing: 0.3em; color: rgba(255,255,255,0.0);
+  animation: titleReveal 3s ease forwards 0.5s;
+}
+@keyframes titleReveal {
+  0% { color: rgba(255,255,255,0.0); letter-spacing: 0.8em; }
+  100% { color: rgba(255,255,255,0.9); letter-spacing: 0.3em; }
+}
+.loading-subtitle {
+  font-style: italic; font-size: clamp(0.8rem, 2vw, 1.2rem);
+  letter-spacing: 0.2em; color: rgba(255,255,255,0);
+  animation: subtitleFade 2s ease forwards 1.5s; margin-top: 1rem;
+}
+@keyframes subtitleFade { to { color: rgba(255,255,255,0.5); } }
+.loading-bar-wrap { width: 200px; height: 1px; background: rgba(255,255,255,0.1); margin: 2rem auto 0; overflow: hidden; }
+.loading-bar {
+  height: 100%; width: 0;
+  background: linear-gradient(90deg, transparent, #a8e6a3, #7dd3a8, transparent);
+  animation: loadBar 3s ease-in-out forwards 0.5s;
+}
+@keyframes loadBar { 0% { width: 0; } 100% { width: 100%; } }
+
+/* ── NAVBAR ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  padding: 1.5rem 3rem;
+  display: flex; align-items: center; justify-content: space-between;
+  backdrop-filter: blur(12px);
+  background: rgba(0,0,0,0.1);
+  border-bottom: 1px solid var(--glass-border);
+  transform: translateY(-100%);
+  animation: navDrop 1s var(--easing) forwards 4s;
+  transition: transform 0.4s ease;
+}
+@keyframes navDrop { to { transform: translateY(0); } }
+.nav-logo { font-family: 'Cinzel', serif; font-size: 1rem; letter-spacing: 0.4em; font-weight: 300; }
+.nav-links { display: flex; gap: 3rem; list-style: none; }
+.nav-links a {
+  font-family: 'Cormorant Garamond', serif; font-size: 0.85rem;
+  letter-spacing: 0.2em; color: rgba(255,255,255,0.6);
+  text-decoration: none; text-transform: uppercase;
+  transition: color 0.3s ease; position: relative;
+}
+.nav-links a::after {
+  content: ''; position: absolute; bottom: -4px; left: 0; right: 0;
+  height: 1px; background: rgba(255,255,255,0.5);
+  transform: scaleX(0); transform-origin: center; transition: transform 0.3s ease;
+}
+.nav-links a:hover { color: rgba(255,255,255,0.95); }
+.nav-links a:hover::after { transform: scaleX(1); }
+.nav-controls { display: flex; gap: 1rem; align-items: center; }
+.toggle-btn {
+  background: var(--glass); border: 1px solid var(--glass-border);
+  border-radius: 50px; padding: 0.4rem 1rem;
+  font-family: 'Cormorant Garamond', serif; font-size: 0.75rem;
+  letter-spacing: 0.15em; color: rgba(255,255,255,0.7);
+  cursor: none; transition: all 0.3s ease;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.toggle-btn:hover { background: rgba(255,255,255,0.1); color: white; transform: scale(1.05); }
+
+/* ── PROGRESS ── */
+#progress-bar {
+  position: fixed; left: 0; top: 0; height: 2px; width: 0%;
+  background: linear-gradient(90deg, #a8e6a3, #7dd3a8, #a8c4e6);
+  z-index: 9999; transition: width 0.1s linear;
+  box-shadow: 0 0 10px rgba(168,230,163,0.5);
+}
+
+/* ── SECTION DOTS ── */
+.section-dots {
+  position: fixed; right: 2rem; top: 50%; transform: translateY(-50%);
+  z-index: 1000; display: flex; flex-direction: column; gap: 0.8rem;
+  opacity: 0; animation: panelFadeIn 1s ease forwards 5s;
+}
+@keyframes panelFadeIn { to { opacity: 1; } }
+.dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: rgba(255,255,255,0.25); cursor: none; transition: all 0.3s ease;
+}
+.dot.active { background: rgba(255,255,255,0.8); box-shadow: 0 0 8px rgba(255,255,255,0.4); }
+.dot:hover { background: rgba(255,255,255,0.6); transform: scale(1.5); }
+
+/* ── WEATHER PANEL ── */
+.weather-panel {
+  position: fixed; bottom: 2rem; right: 2rem; z-index: 1000;
+  display: flex; flex-direction: column; gap: 0.5rem;
+  opacity: 0; animation: panelFadeIn 1s ease forwards 5s;
+}
+.weather-btn {
+  background: var(--glass); border: 1px solid var(--glass-border);
+  border-radius: 50%; width: 44px; height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; cursor: none; transition: all 0.3s ease;
+  backdrop-filter: blur(12px);
+}
+.weather-btn:hover { background: rgba(255,255,255,0.12); transform: scale(1.1); }
+.weather-btn.active { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.3); box-shadow: 0 0 20px rgba(255,255,255,0.1); }
+
+/* ── SECTION BASE ── */
+.section {
+  position: relative; min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.section-content { position: relative; z-index: 5; text-align: center; padding: 0 2rem; }
+.section-number { font-family: 'Cinzel', serif; font-size: 0.6rem; letter-spacing: 0.4em; color: rgba(255,255,255,0.25); margin-bottom: 1rem; }
+.section-title { font-family: 'Cinzel', serif; font-size: clamp(2rem, 6vw, 5rem); font-weight: 300; letter-spacing: 0.05em; line-height: 1.1; margin-bottom: 1.5rem; }
+.section-text { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: clamp(1rem, 2vw, 1.4rem); color: rgba(255,255,255,0.55); max-width: 500px; margin: 0 auto; line-height: 1.8; }
+.glass-card {
+  background: var(--glass); border: 1px solid var(--glass-border);
+  border-radius: 20px; padding: 3rem; backdrop-filter: blur(20px);
+  max-width: 500px; margin: 0 auto;
+}
+
+/* ── SCROLL REVEAL ── */
+.reveal { opacity: 0; transform: translateY(40px); transition: opacity 1s ease, transform 1s ease; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* ── HERO ── */
+#hero {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #0a0512 0%, #1a0a2e 20%, #0d1f0f 60%, #071409 100%);
+}
+.sky-layer {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, #0a0512 0%, #1c1040 15%, #2d1b5e 25%, #1a3a1a 55%, #0a1a0e 100%);
+  animation: skyShift 20s ease-in-out infinite alternate;
+}
+@keyframes skyShift {
+  0% { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(-10deg) brightness(0.9); }
+}
+.celestial {
+  position: absolute; top: 18%; left: 50%; transform: translateX(-50%);
+  width: 80px; height: 80px; border-radius: 50%;
+  background: radial-gradient(circle, #ffe4a0 0%, #f4c842 30%, transparent 70%);
+  box-shadow: 0 0 60px 30px rgba(244,200,66,0.3), 0 0 120px 60px rgba(244,200,66,0.1);
+  animation: celestialPulse 4s ease-in-out infinite;
+}
+@keyframes celestialPulse {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.08); box-shadow: 0 0 80px 40px rgba(244,200,66,0.4), 0 0 160px 80px rgba(244,200,66,0.15); }
+}
+.light-rays {
+  position: absolute; top: 10%; left: 50%; transform: translateX(-50%);
+  width: 600px; height: 700px;
+  background: conic-gradient(from 160deg at 50% 5%,
+    transparent 0deg, rgba(244,200,66,0.04) 5deg, transparent 15deg,
+    rgba(244,200,66,0.03) 20deg, transparent 30deg, rgba(244,200,66,0.05) 35deg,
+    transparent 45deg, rgba(255,180,50,0.04) 55deg, transparent 65deg,
+    rgba(244,200,66,0.03) 70deg, transparent 80deg);
+  animation: rayRotate 30s linear infinite; pointer-events: none;
+}
+@keyframes rayRotate { from { transform: translateX(-50%) rotate(0deg); } to { transform: translateX(-50%) rotate(360deg); } }
+.mountain-far {
+  position: absolute; bottom: 30%; left: -5%; right: -5%; height: 35%;
+  background: linear-gradient(180deg, #1a1230 0%, #0d1520 100%);
+  clip-path: polygon(0% 100%, 5% 60%, 12% 40%, 20% 55%, 30% 25%, 40% 50%, 50% 15%, 60% 45%, 70% 30%, 80% 55%, 90% 35%, 100% 60%, 100% 100%);
+  opacity: 0.7;
+}
+.mountain-mid {
+  position: absolute; bottom: 20%; left: -5%; right: -5%; height: 40%;
+  background: linear-gradient(180deg, #0d2b14 0%, #091a0d 100%);
+  clip-path: polygon(0% 100%, 8% 55%, 18% 35%, 28% 60%, 38% 20%, 50% 50%, 62% 18%, 72% 45%, 82% 30%, 92% 60%, 100% 45%, 100% 100%);
+}
+.mountain-near {
+  position: absolute; bottom: 8%; left: -5%; right: -5%; height: 35%;
+  background: linear-gradient(180deg, #071a08 0%, #030d05 100%);
+  clip-path: polygon(0% 100%, 10% 45%, 22% 65%, 32% 30%, 45% 55%, 55% 28%, 67% 50%, 78% 35%, 88% 55%, 100% 40%, 100% 100%);
+}
+.tree-layer-back {
+  position: absolute; bottom: 0; width: 100%; height: 40%;
+  background: repeating-linear-gradient(90deg, #04100a 0px, #04100a 8px, transparent 8px, transparent 16px, #030e08 16px, #030e08 22px, transparent 22px, transparent 30px);
+  clip-path: polygon(0% 100%, 0% 60%, 2% 40%, 4% 55%, 6% 30%, 8% 50%, 10% 20%, 12% 45%, 14% 30%, 16% 55%, 18% 25%, 20% 45%, 22% 15%, 24% 40%, 26% 28%, 28% 50%, 30% 22%, 32% 42%, 34% 18%, 36% 40%, 38% 25%, 40% 48%, 42% 20%, 44% 38%, 46% 15%, 48% 42%, 50% 18%, 52% 40%, 54% 25%, 56% 45%, 58% 20%, 60% 38%, 62% 15%, 64% 40%, 66% 22%, 68% 48%, 70% 18%, 72% 42%, 74% 28%, 76% 50%, 78% 20%, 80% 40%, 82% 16%, 84% 38%, 86% 25%, 88% 50%, 90% 20%, 92% 40%, 94% 28%, 96% 45%, 98% 30%, 100% 55%, 100% 100%);
+}
+.tree-layer-front {
+  position: absolute; bottom: 0; width: 100%; height: 30%;
+  background: #020a04;
+  clip-path: polygon(0% 100%, 0% 40%, 3% 55%, 6% 15%, 9% 40%, 12% 25%, 15% 55%, 18% 10%, 21% 40%, 24% 20%, 27% 50%, 30% 15%, 33% 42%, 36% 20%, 39% 48%, 42% 10%, 45% 38%, 48% 18%, 51% 45%, 54% 12%, 57% 40%, 60% 22%, 63% 50%, 66% 15%, 69% 42%, 72% 18%, 75% 48%, 78% 12%, 81% 40%, 84% 22%, 87% 50%, 90% 15%, 93% 40%, 96% 25%, 100% 45%, 100% 100%);
+}
+.mist { position: absolute; left: -20%; right: -20%; height: 60px; background: linear-gradient(90deg, transparent 0%, rgba(200,230,220,0.08) 20%, rgba(220,240,230,0.12) 50%, rgba(200,230,220,0.08) 80%, transparent 100%); border-radius: 50%; filter: blur(20px); animation: mistFloat linear infinite; }
+.mist-1 { bottom: 28%; animation-duration: 18s; }
+.mist-2 { bottom: 22%; animation-duration: 24s; animation-delay: -8s; opacity: 0.6; height: 40px; }
+.mist-3 { bottom: 16%; animation-duration: 20s; animation-delay: -4s; opacity: 0.5; height: 50px; }
+@keyframes mistFloat { 0% { transform: translateX(0); } 50% { transform: translateX(2%); } 100% { transform: translateX(0); } }
+.hero-content { position: relative; z-index: 10; text-align: center; animation: heroReveal 2s ease forwards; animation-delay: 4.5s; opacity: 0; }
+@keyframes heroReveal { 0% { opacity: 0; transform: translateY(30px); } 100% { opacity: 1; transform: translateY(0); } }
+.hero-eyebrow { font-family: 'Cinzel', serif; font-size: 0.65rem; letter-spacing: 0.5em; text-transform: uppercase; color: rgba(255,255,255,0.4); margin-bottom: 1.5rem; }
+.hero-title { font-family: 'Cinzel', serif; font-size: clamp(3rem, 10vw, 9rem); font-weight: 300; line-height: 0.9; background: linear-gradient(180deg, #ffffff 0%, rgba(255,255,255,0.5) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.hero-title span { display: block; font-style: italic; font-size: 0.5em; letter-spacing: 0.1em; background: linear-gradient(90deg, #a8e6a3, #7dd3a8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-top: 0.5rem; }
+.hero-scroll { margin-top: 4rem; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; font-size: 0.7rem; letter-spacing: 0.3em; color: rgba(255,255,255,0.35); }
+.scroll-line { width: 1px; height: 60px; background: linear-gradient(180deg, transparent, rgba(255,255,255,0.4), transparent); animation: scrollPulse 2s ease-in-out infinite; }
+@keyframes scrollPulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+/* ── BIRD ── */
+.bird { position: absolute; width: 20px; height: 8px; opacity: 0.6; animation: birdFly linear infinite; }
+.bird::before, .bird::after { content: ''; position: absolute; width: 10px; height: 6px; border-top: 2px solid rgba(255,255,255,0.7); border-radius: 50% 50% 0 0 / 100% 100% 0 0; animation: wingFlap 0.4s ease-in-out infinite alternate; }
+.bird::before { left: 0; transform-origin: right center; }
+.bird::after { right: 0; transform: scaleX(-1); transform-origin: left center; }
+@keyframes wingFlap { from { transform: rotateX(0deg); } to { transform: rotateX(30deg); } }
+@keyframes birdFly { 0% { transform: translateX(-200px) translateY(0px); } 50% { transform: translateX(50vw) translateY(10px); } 100% { transform: translateX(calc(100vw + 200px)) translateY(5px); } }
+
+/* ── FOREST ── */
+#forest-section { min-height: 100vh; background: linear-gradient(180deg, #030f05 0%, #071509 30%, #0a1f0d 70%, #030f05 100%); }
+.forest-canopy {
+  position: absolute; top: 0; left: -5%; right: -5%; height: 50%;
+  background: repeating-linear-gradient(90deg, #021004 0px, #021004 40px, #031505 40px, #031505 80px);
+  clip-path: polygon(0% 0%, 4% 60%, 8% 20%, 12% 70%, 16% 30%, 20% 80%, 24% 25%, 28% 75%, 32% 20%, 36% 65%, 40% 15%, 44% 70%, 48% 25%, 52% 75%, 56% 20%, 60% 65%, 64% 15%, 68% 70%, 72% 25%, 76% 75%, 80% 20%, 84% 65%, 88% 25%, 92% 72%, 96% 30%, 100% 60%, 100% 0%);
+  animation: canopySway 8s ease-in-out infinite;
+}
+@keyframes canopySway { 0%, 100% { transform: skewX(0deg) translateX(0); } 25% { transform: skewX(0.5deg) translateX(3px); } 75% { transform: skewX(-0.5deg) translateX(-3px); } }
+.forest-shaft { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 200px; height: 80%; background: linear-gradient(180deg, rgba(244,200,66,0.04) 0%, transparent 100%); clip-path: polygon(30% 0%, 70% 0%, 85% 100%, 15% 100%); animation: shaftPulse 5s ease-in-out infinite; filter: blur(10px); }
+@keyframes shaftPulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+.floating-leaf { position: absolute; font-size: 1rem; animation: leafFall linear infinite, leafSway ease-in-out infinite; opacity: 0.7; pointer-events: none; }
+@keyframes leafFall { from { transform: translateY(-50px) rotate(0deg); } to { transform: translateY(110vh) rotate(360deg); } }
+@keyframes leafSway { 0%, 100% { margin-left: 0; } 50% { margin-left: 30px; } }
+
+/* ── OCEAN ── */
+#ocean-section { min-height: 100vh; overflow: hidden; }
+.ocean-bg { position: absolute; inset: 0; background: linear-gradient(180deg, #030f1a 0%, #0a1e3d 30%, #0f2850 60%, #071530 100%); }
+.wave { position: absolute; left: 0; right: 0; border-radius: 50%; animation: waveMove linear infinite; }
+.wave-1 { bottom: 0; height: 80px; background: rgba(30,80,150,0.6); animation-duration: 8s; }
+.wave-2 { bottom: 10px; height: 70px; background: rgba(20,60,120,0.5); animation-duration: 11s; animation-delay: -3s; }
+.wave-3 { bottom: 20px; height: 60px; background: rgba(10,40,90,0.4); animation-duration: 14s; animation-delay: -6s; }
+.wave-4 { bottom: 35px; height: 50px; background: rgba(15,50,100,0.3); animation-duration: 10s; animation-delay: -2s; }
+@keyframes waveMove { 0% { transform: translateX(0) scaleY(1); } 50% { transform: translateX(0) scaleY(0.98); } 100% { transform: translateX(0) scaleY(1); } }
+.waterfall { position: absolute; right: 15%; top: 10%; width: 60px; height: 50%; overflow: hidden; }
+.waterfall-stream { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 30px; height: 100%; background: linear-gradient(180deg, rgba(150,220,255,0.6) 0%, rgba(80,150,220,0.3) 100%); animation: waterfallFlow 2s linear infinite; filter: blur(2px); }
+@keyframes waterfallFlow { 0% { transform: translateX(-50%) translateY(-10%); } 100% { transform: translateX(-50%) translateY(5%); } }
+
+/* ── MOUNTAINS ── */
+#mountain-section { min-height: 100vh; overflow: hidden; }
+.mountain-bg-full { position: absolute; inset: 0; background: linear-gradient(180deg, #0a0820 0%, #15103a 20%, #1a1545 40%, #0a1520 70%, #050a10 100%); }
+.aurora { position: absolute; top: 0; left: -10%; right: -10%; height: 60%; background: linear-gradient(180deg, rgba(0,200,120,0.0) 0%, rgba(0,200,120,0.05) 20%, rgba(100,0,200,0.03) 40%, rgba(0,150,200,0.04) 60%, transparent 100%); filter: blur(40px); animation: auroraWave 12s ease-in-out infinite; }
+@keyframes auroraWave { 0%, 100% { transform: scaleX(1) translateY(0); opacity: 0.5; } 33% { transform: scaleX(1.05) translateY(-2%); opacity: 0.8; } 66% { transform: scaleX(0.97) translateY(2%); opacity: 0.6; } }
+
+/* ── NIGHT ── */
+#night-section { min-height: 100vh; overflow: hidden; }
+.night-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 0%, #1a0a40 0%, #0d0520 40%, #050210 100%); }
+.milky-way { position: absolute; top: 0; left: -20%; right: -20%; height: 60%; background: linear-gradient(135deg, transparent 0%, rgba(200,180,255,0.03) 20%, rgba(180,160,240,0.05) 40%, rgba(200,180,255,0.04) 60%, transparent 80%); filter: blur(30px); transform: rotate(-20deg); }
+.firefly { position: absolute; border-radius: 50%; background: #aaff44; box-shadow: 0 0 8px 3px rgba(170,255,68,0.6); animation: fireflyFloat ease-in-out infinite, fireflyBlink ease-in-out infinite; }
+@keyframes fireflyFloat { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(20px, -15px); } 50% { transform: translate(-10px, -25px); } 75% { transform: translate(15px, -10px); } }
+@keyframes fireflyBlink { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+
+/* ── CLOUDS ── */
+.cloud { position: absolute; border-radius: 50px; background: rgba(255,255,255,0.04); filter: blur(20px); animation: cloudDrift linear infinite; }
+.cloud::before, .cloud::after { content: ''; position: absolute; background: inherit; border-radius: 50%; }
+.cloud-1 { width: 300px; height: 60px; top: 15%; left: -200px; animation-duration: 60s; }
+.cloud-1::before { width: 120px; height: 80px; top: -40px; left: 50px; }
+.cloud-2 { width: 200px; height: 40px; top: 22%; left: -200px; animation-duration: 80s; animation-delay: -20s; opacity: 0.6; }
+.cloud-3 { width: 250px; height: 50px; top: 10%; left: -200px; animation-duration: 70s; animation-delay: -40s; opacity: 0.4; }
+@keyframes cloudDrift { from { transform: translateX(-400px); } to { transform: translateX(110vw); } }
+
+/* ── RAIN ── */
+#rain-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 4; display: none; }
+
+/* ── DAY/NIGHT OVERLAY ── */
+#daynight-overlay { position: fixed; inset: 0; z-index: 5; pointer-events: none; transition: background 3s ease; }
+body.night-mode #daynight-overlay { background: rgba(5,2,20,0.6); }
+
+/* ── GLOW RING ── */
+.glow-ring { position: absolute; border-radius: 50%; border: 1px solid rgba(255,255,255,0.1); animation: ringExpand ease-out infinite; pointer-events: none; }
+@keyframes ringExpand { 0% { transform: scale(0); opacity: 0.8; } 100% { transform: scale(4); opacity: 0; } }
+
+/* ══════════════════════════════════════════════════════════
+   NEW SECTIONS
+   ══════════════════════════════════════════════════════════ */
+
+/* ── DESERT SECTION ── */
+#desert-section {
+  min-height: 100vh; overflow: hidden;
+  background: linear-gradient(180deg, #1a0d00 0%, #3d1f00 15%, #8b4513 40%, #c8722a 55%, #e8a050 65%, #2d1800 100%);
+}
+.desert-sky {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg,
+    #0d0500 0%, #2a0f00 10%, #6b2800 20%,
+    #c84a00 35%, #ff6600 45%, #ff9900 50%,
+    #ffcc44 55%, #e8a050 60%, #8b3a10 75%, #1a0a00 100%
+  );
+  animation: desertSunset 20s ease-in-out infinite alternate;
+}
+@keyframes desertSunset {
+  0% { filter: hue-rotate(0deg) brightness(1); }
+  50% { filter: hue-rotate(10deg) brightness(1.1); }
+  100% { filter: hue-rotate(-5deg) brightness(0.95); }
+}
+.desert-sun {
+  position: absolute; top: 30%; left: 50%; transform: translateX(-50%);
+  width: 120px; height: 120px; border-radius: 50%;
+  background: radial-gradient(circle, #fff8e0 0%, #ffdd44 20%, #ff8800 50%, transparent 70%);
+  box-shadow: 0 0 80px 40px rgba(255,120,0,0.5), 0 0 200px 100px rgba(255,80,0,0.2);
+  animation: desertSunPulse 6s ease-in-out infinite;
+}
+@keyframes desertSunPulse {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.05); box-shadow: 0 0 100px 60px rgba(255,120,0,0.6), 0 0 250px 130px rgba(255,80,0,0.25); }
+}
+/* Heat shimmer waves */
+.heat-shimmer {
+  position: absolute; bottom: 30%; left: -10%; right: -10%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,180,50,0.3) 30%, rgba(255,200,80,0.5) 50%, rgba(255,180,50,0.3) 70%, transparent 100%);
+  border-radius: 50%;
+  filter: blur(3px);
+  animation: heatShimmer ease-in-out infinite alternate;
+}
+.heat-shimmer:nth-child(2) { bottom: 33%; animation-duration: 3.2s; animation-delay: -1s; opacity: 0.7; }
+.heat-shimmer:nth-child(3) { bottom: 36%; animation-duration: 2.5s; animation-delay: -2s; opacity: 0.5; height: 2px; }
+.heat-shimmer:nth-child(4) { bottom: 39%; animation-duration: 4s; animation-delay: -0.5s; opacity: 0.4; }
+@keyframes heatShimmer {
+  0% { transform: scaleX(0.95) scaleY(1) translateX(-1%); opacity: 0.3; }
+  100% { transform: scaleX(1.05) scaleY(2) translateX(1%); opacity: 0.8; }
+}
+/* Sand dunes */
+.sand-dunes {
+  position: absolute; bottom: 0; left: -5%; right: -5%;
+  height: 45%;
+  background: linear-gradient(180deg, #c8722a 0%, #a0520e 30%, #6b3500 70%, #3d1f00 100%);
+  clip-path: polygon(0% 100%, 0% 55%, 8% 45%, 18% 52%, 25% 38%, 35% 48%, 45% 30%, 55% 42%, 62% 28%, 72% 40%, 80% 32%, 90% 45%, 100% 38%, 100% 100%);
+}
+.sand-dunes-2 {
+  position: absolute; bottom: 0; left: -5%; right: -5%;
+  height: 30%;
+  background: linear-gradient(180deg, #8b4513 0%, #5c2e00 50%, #2d1400 100%);
+  clip-path: polygon(0% 100%, 0% 65%, 10% 55%, 20% 62%, 32% 48%, 42% 58%, 55% 42%, 65% 55%, 75% 40%, 85% 52%, 95% 44%, 100% 58%, 100% 100%);
+}
+/* Sand particle animation */
+.sand-particle {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,180,50,0.6);
+  animation: sandBlow linear infinite;
+  pointer-events: none;
+}
+@keyframes sandBlow {
+  0% { transform: translateX(0) translateY(0); opacity: 0; }
+  10% { opacity: 0.8; }
+  90% { opacity: 0.6; }
+  100% { transform: translateX(300px) translateY(-50px); opacity: 0; }
+}
+/* Cactus silhouettes */
+.cactus {
+  position: absolute; bottom: 28%;
+}
+.cactus svg { fill: #1a0a00; }
+/* Mirage */
+.mirage {
+  position: absolute; bottom: 29%; left: 10%; right: 10%;
+  height: 15px;
+  background: linear-gradient(90deg, transparent 0%, rgba(100,180,255,0.12) 30%, rgba(150,220,255,0.18) 50%, rgba(100,180,255,0.12) 70%, transparent 100%);
+  filter: blur(8px);
+  border-radius: 50%;
+  animation: mirageShimmer 3s ease-in-out infinite alternate;
+}
+@keyframes mirageShimmer {
+  0% { opacity: 0.3; transform: scaleX(0.9); }
+  100% { opacity: 0.9; transform: scaleX(1.1); }
+}
+/* Shooting stars / meteor */
+.meteor {
+  position: absolute;
+  width: 2px; height: 80px;
+  background: linear-gradient(180deg, rgba(255,200,50,0) 0%, rgba(255,200,50,0.8) 100%);
+  border-radius: 2px;
+  transform-origin: top center;
+  animation: meteorFall linear infinite;
+  opacity: 0;
+}
+@keyframes meteorFall {
+  0% { opacity: 0; transform: rotate(45deg) translateY(-100px); }
+  5% { opacity: 1; }
+  30% { opacity: 0; transform: rotate(45deg) translateY(400px); }
+  100% { opacity: 0; transform: rotate(45deg) translateY(400px); }
+}
+/* Dust devil */
+.dust-devil {
+  position: absolute; bottom: 29%;
+  width: 30px;
+  animation: dustDevilMove 20s linear infinite;
+}
+.dust-devil-layer {
+  width: 100%; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(200,140,50,0.3) 0%, transparent 70%);
+  animation: dustDevilSpin ease-in-out infinite;
+}
+@keyframes dustDevilMove {
+  0% { left: -5%; }
+  100% { left: 105%; }
+}
+@keyframes dustDevilSpin {
+  0%, 100% { transform: scaleX(0.8); }
+  50% { transform: scaleX(1.2); }
+}
+
+/* ── UNDERWATER SECTION ── */
+#underwater-section {
+  min-height: 100vh; overflow: hidden;
+}
+.underwater-bg {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 30% 20%, #003366 0%, #001a3a 30%, #000d1f 60%, #000508 100%);
+}
+/* Bioluminescent particles */
+.biolum {
+  position: absolute; border-radius: 50%;
+  animation: biolumFloat ease-in-out infinite, biolumBlink ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes biolumFloat {
+  0% { transform: translateY(0) translateX(0); }
+  33% { transform: translateY(-30px) translateX(15px); }
+  66% { transform: translateY(-15px) translateX(-10px); }
+  100% { transform: translateY(0) translateX(0); }
+}
+@keyframes biolumBlink {
+  0%, 100% { opacity: 0.1; filter: blur(1px); }
+  50% { opacity: 1; filter: blur(0px); }
+}
+/* Water caustics — light patterns on seafloor */
+.caustic {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(50,150,255,0.06);
+  border: 1px solid rgba(80,200,255,0.08);
+  animation: causticMove ease-in-out infinite, causticShape ease-in-out infinite;
+}
+@keyframes causticMove {
+  0%, 100% { transform: scale(1) translate(0,0); opacity: 0.3; }
+  33% { transform: scale(1.2) translate(5px,-3px); opacity: 0.6; }
+  66% { transform: scale(0.9) translate(-4px,2px); opacity: 0.4; }
+}
+@keyframes causticShape {
+  0%, 100% { border-radius: 50%; }
+  25% { border-radius: 40% 60% 50% 50%; }
+  75% { border-radius: 60% 40% 45% 55%; }
+}
+/* Rising bubbles */
+.bubble {
+  position: absolute; border-radius: 50%;
+  border: 1px solid rgba(100,200,255,0.4);
+  background: rgba(50,150,255,0.05);
+  animation: bubbleRise linear infinite;
+}
+@keyframes bubbleRise {
+  0% { transform: translateY(0) translateX(0); opacity: 0; }
+  10% { opacity: 0.8; }
+  80% { opacity: 0.6; }
+  100% { transform: translateY(-100vh) translateX(20px); opacity: 0; }
+}
+/* Seaweed */
+.seaweed {
+  position: absolute; bottom: 0;
+  width: 8px;
+  transform-origin: bottom center;
+  animation: seaweedSway ease-in-out infinite;
+}
+@keyframes seaweedSway {
+  0%, 100% { transform: rotate(-10deg) skewX(-5deg); }
+  50% { transform: rotate(10deg) skewX(5deg); }
+}
+.seaweed-seg {
+  width: 100%; margin-bottom: -2px; border-radius: 50% 50% 0 0;
+  background: linear-gradient(90deg, #003322, #005533, #003322);
+}
+/* Jellyfish */
+.jellyfish {
+  position: absolute;
+  animation: jellyfishFloat ease-in-out infinite;
+}
+.jellyfish-body {
+  border-radius: 50% 50% 20% 20%;
+  background: radial-gradient(ellipse at 40% 40%, rgba(180,100,255,0.4) 0%, rgba(100,50,200,0.2) 50%, rgba(50,20,150,0.1) 100%);
+  border: 1px solid rgba(200,150,255,0.3);
+  box-shadow: inset 0 0 20px rgba(180,100,255,0.2), 0 0 30px rgba(150,80,255,0.3);
+  animation: jellyfishPulse ease-in-out infinite;
+}
+.jellyfish-tentacle {
+  position: absolute; bottom: -30px;
+  width: 2px; height: 40px;
+  background: linear-gradient(180deg, rgba(180,100,255,0.4) 0%, transparent 100%);
+  border-radius: 2px;
+  transform-origin: top center;
+  animation: tentacleWave ease-in-out infinite;
+}
+@keyframes jellyfishFloat {
+  0%, 100% { transform: translateY(0) translateX(0); }
+  33% { transform: translateY(-20px) translateX(10px); }
+  66% { transform: translateY(10px) translateX(-8px); }
+}
+@keyframes jellyfishPulse {
+  0%, 100% { transform: scaleX(1) scaleY(1); }
+  50% { transform: scaleX(1.1) scaleY(0.92); }
+}
+@keyframes tentacleWave {
+  0%, 100% { transform: rotate(-20deg); }
+  50% { transform: rotate(20deg); }
+}
+/* Light shaft underwater */
+.water-shaft {
+  position: absolute; top: 0; left: 35%; width: 80px; height: 70%;
+  background: linear-gradient(180deg, rgba(80,180,255,0.08) 0%, transparent 100%);
+  clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%);
+  filter: blur(15px);
+  animation: waterShaftPulse 4s ease-in-out infinite;
+}
+.water-shaft-2 {
+  position: absolute; top: 0; left: 55%; width: 50px; height: 50%;
+  background: linear-gradient(180deg, rgba(60,160,255,0.06) 0%, transparent 100%);
+  clip-path: polygon(15% 0%, 85% 0%, 100% 100%, 0% 100%);
+  filter: blur(10px);
+  animation: waterShaftPulse 6s ease-in-out infinite reverse;
+}
+@keyframes waterShaftPulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+/* Fish shoal */
+.fish {
+  position: absolute;
+  animation: fishSwim linear infinite;
+}
+.fish-body {
+  width: 12px; height: 6px; border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
+  background: rgba(100,200,255,0.5);
+  transform-origin: center;
+  position: relative;
+}
+.fish-tail {
+  position: absolute; right: -5px; top: 50%;
+  transform: translateY(-50%);
+  width: 0; height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 6px solid rgba(100,200,255,0.5);
+  animation: fishTail 0.4s ease-in-out infinite alternate;
+}
+@keyframes fishTail {
+  from { transform: translateY(-50%) scaleY(1); }
+  to { transform: translateY(-50%) scaleY(0.6); }
+}
+@keyframes fishSwim {
+  0% { transform: translateX(110vw) translateY(0); }
+  50% { transform: translateX(50vw) translateY(-20px); }
+  100% { transform: translateX(-100px) translateY(10px); }
+}
+/* Deep glow */
+.deep-glow {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 40%;
+  background: radial-gradient(ellipse at 50% 100%, rgba(0,50,100,0.4) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* ── VOLCANO SECTION ── */
+#volcano-section {
+  min-height: 100vh; overflow: hidden;
+}
+.volcano-bg {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 80%, #4a0a00 0%, #200500 40%, #0a0200 100%);
+}
+/* Lava glow sky */
+.lava-sky {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg,
+    #0a0200 0%, #1a0500 20%, #3d1000 40%,
+    #6b2000 55%, #c84000 65%, #ff5500 70%,
+    #8b2500 80%, #2d0800 100%
+  );
+  animation: lavaSkyGlow 5s ease-in-out infinite alternate;
+}
+@keyframes lavaSkyGlow {
+  0% { filter: brightness(0.8) hue-rotate(-5deg); }
+  100% { filter: brightness(1.2) hue-rotate(5deg); }
+}
+/* Volcano mountain */
+.volcano-mountain {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 80%;
+  background: linear-gradient(180deg, #1a0800 0%, #0d0400 100%);
+  clip-path: polygon(0% 100%, 20% 100%, 35% 60%, 42% 40%, 50% 5%, 58% 40%, 65% 60%, 80% 100%, 100% 100%);
+}
+.volcano-crater {
+  position: absolute; bottom: 65%; left: 50%; transform: translateX(-50%);
+  width: 120px; height: 30px;
+  background: radial-gradient(ellipse, #ff3300 0%, #cc2200 40%, #660000 70%, transparent 100%);
+  border-radius: 50%;
+  box-shadow: 0 0 60px 30px rgba(255,50,0,0.4), 0 0 120px 60px rgba(200,30,0,0.2);
+  animation: craterGlow 2s ease-in-out infinite alternate;
+}
+@keyframes craterGlow {
+  0% { box-shadow: 0 0 60px 30px rgba(255,50,0,0.4), 0 0 120px 60px rgba(200,30,0,0.2); }
+  100% { box-shadow: 0 0 80px 50px rgba(255,80,0,0.6), 0 0 160px 80px rgba(255,50,0,0.3); }
+}
+/* Lava eruption blobs */
+.lava-blob {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffee00 0%, #ff6600 40%, #cc2200 70%, #660000 100%);
+  box-shadow: 0 0 20px 5px rgba(255,100,0,0.5);
+  animation: lavaErupt ease-out infinite;
+  pointer-events: none;
+}
+@keyframes lavaErupt {
+  0% {
+    transform: translateX(0) translateY(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(var(--ex, 0px)) translateY(var(--ey, -200px)) scale(0.3);
+    opacity: 0;
+  }
+}
+/* Lava rivers flowing down sides */
+.lava-river {
+  position: absolute; bottom: 0;
+  width: 8px; border-radius: 4px;
+  background: linear-gradient(180deg, #ff4400 0%, #cc2200 40%, #660000 80%, transparent 100%);
+  animation: lavaRiverGlow 1.5s ease-in-out infinite alternate;
+  box-shadow: 0 0 10px 3px rgba(255,80,0,0.4);
+}
+@keyframes lavaRiverGlow {
+  0% { box-shadow: 0 0 10px 3px rgba(255,80,0,0.4); filter: brightness(0.8); }
+  100% { box-shadow: 0 0 20px 8px rgba(255,120,0,0.6); filter: brightness(1.2); }
+}
+/* Ash particles */
+.ash-particle {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(80,60,50,0.7);
+  animation: ashFall linear infinite;
+  pointer-events: none;
+}
+@keyframes ashFall {
+  0% { transform: translateY(-20px) translateX(0) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.8; }
+  100% { transform: translateY(110vh) translateX(var(--ax, 50px)) rotate(360deg); opacity: 0.1; }
+}
+/* Smoke plume */
+.smoke-plume {
+  position: absolute; bottom: 65%; left: 50%;
+  transform: translateX(-50%);
+  width: 100px; height: 300px;
+  background: linear-gradient(180deg, rgba(80,60,50,0.0) 0%, rgba(60,50,40,0.3) 30%, rgba(40,35,30,0.5) 60%, transparent 100%);
+  filter: blur(30px);
+  animation: smokePlumeRise 4s ease-in-out infinite alternate;
+}
+.smoke-plume-2 {
+  width: 150px; height: 200px;
+  bottom: 62%;
+  opacity: 0.7;
+  animation-duration: 6s; animation-direction: normal;
+  animation-delay: -2s;
+}
+@keyframes smokePlumeRise {
+  0% { transform: translateX(-50%) scaleX(0.8) translateY(0); opacity: 0.5; }
+  100% { transform: translateX(-50%) scaleX(1.3) translateY(-30px); opacity: 0.9; }
+}
+/* Sparks / embers */
+.ember {
+  position: absolute;
+  border-radius: 50%;
+  animation: emberFly ease-out infinite;
+  pointer-events: none;
+}
+@keyframes emberFly {
+  0% { transform: translate(0,0) scale(1); opacity: 1; }
+  50% { opacity: 0.8; }
+  100% { transform: translate(var(--emx, 80px), var(--emy, -150px)) scale(0.2); opacity: 0; }
+}
+/* Ground lava pool */
+.lava-pool {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 15%;
+  background: radial-gradient(ellipse at 50% 100%, #ff4400 0%, #cc2200 30%, #880000 60%, #330000 100%);
+  animation: lavaPoolPulse 2s ease-in-out infinite alternate;
+}
+@keyframes lavaPoolPulse {
+  0% { filter: brightness(0.7); }
+  100% { filter: brightness(1.3); }
+}
+/* Lava pool ripples */
+.lava-ripple {
+  position: absolute; bottom: 5%; left: 50%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border: 2px solid rgba(255,100,0,0.6);
+  animation: lavaRippleExpand ease-out infinite;
+}
+@keyframes lavaRippleExpand {
+  0% { width: 20px; height: 10px; opacity: 0.8; }
+  100% { width: 200px; height: 40px; opacity: 0; margin-left: -90px; }
+}
+
+/* ── END SECTION ── */
+#end-section {
+  min-height: 60vh; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #030f05 0%, #010805 100%); overflow: hidden;
+}
+.end-title { font-family: 'Cinzel', serif; font-size: clamp(1.5rem, 4vw, 3.5rem); font-weight: 300; letter-spacing: 0.2em; color: rgba(255,255,255,0.8); margin-bottom: 1rem; }
+.end-sub { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 1.1rem; color: rgba(255,255,255,0.35); letter-spacing: 0.1em; }
+
+/* ── STARS CANVAS ── */
+#stars-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0; transition: opacity 2s ease; }
+#particles-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+#main-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+
+@media (max-width: 768px) {
+  nav { padding: 1rem 1.5rem; }
+  .nav-links { display: none; }
+  .hero-title { font-size: 3.5rem; }
+  .glass-card { padding: 2rem; }
+  .section-dots { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-trail"></div>
+<div id="progress-bar"></div>
+<canvas id="stars-canvas"></canvas>
+<canvas id="particles-canvas"></canvas>
+<canvas id="rain-canvas"></canvas>
+<canvas id="main-canvas"></canvas>
+<div id="daynight-overlay"></div>
+
+<!-- LOADING -->
+<div id="loading-screen">
+  <canvas id="loading-canvas"></canvas>
+  <div class="loading-content">
+    <div class="loading-title">INTO NATURE</div>
+    <div class="loading-subtitle">Entering the living world...</div>
+    <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav id="navbar">
+  <div class="nav-logo">✦ NATURA</div>
+  <ul class="nav-links">
+    <li><a href="#hero">Origin</a></li>
+    <li><a href="#forest-section">Forest</a></li>
+    <li><a href="#ocean-section">Ocean</a></li>
+    <li><a href="#mountain-section">Mountains</a></li>
+    <li><a href="#night-section">Night</a></li>
+    <li><a href="#desert-section">Desert</a></li>
+    <li><a href="#underwater-section">Deep</a></li>
+    <li><a href="#volcano-section">Volcano</a></li>
+  </ul>
+  <div class="nav-controls">
+    <button class="toggle-btn" id="sound-toggle"><span class="icon">🔊</span> <span id="sound-label">Sound</span></button>
+    <button class="toggle-btn" id="daynight-toggle"><span class="icon" id="daynight-icon">🌙</span></button>
+  </div>
+</nav>
+
+<!-- SECTION DOTS -->
+<div class="section-dots" id="section-dots">
+  <div class="dot active" data-target="hero"></div>
+  <div class="dot" data-target="forest-section"></div>
+  <div class="dot" data-target="ocean-section"></div>
+  <div class="dot" data-target="mountain-section"></div>
+  <div class="dot" data-target="night-section"></div>
+  <div class="dot" data-target="desert-section"></div>
+  <div class="dot" data-target="underwater-section"></div>
+  <div class="dot" data-target="volcano-section"></div>
+</div>
+
+<!-- WEATHER PANEL -->
+<div class="weather-panel">
+  <button class="weather-btn" id="rain-toggle" title="Rain">🌧️</button>
+  <button class="weather-btn" id="snow-toggle" title="Snow">❄️</button>
+  <button class="weather-btn" id="wind-toggle" title="Wind">💨</button>
+</div>
+
+<!-- FIXED CLOUDS -->
+<div class="cloud cloud-1" style="position:fixed;z-index:2;pointer-events:none;"></div>
+<div class="cloud cloud-2" style="position:fixed;z-index:2;pointer-events:none;"></div>
+<div class="cloud cloud-3" style="position:fixed;z-index:2;pointer-events:none;"></div>
+
+<!-- ═══ EXPERIENCE ═══ -->
+<div id="experience">
+
+  <!-- HERO -->
+  <section class="section" id="hero">
+    <div class="sky-layer" data-parallax="0.1"></div>
+    <div class="light-rays" data-parallax="0.05"></div>
+    <div class="celestial" data-parallax="0.2" id="celestial"></div>
+    <div class="mountain-far" data-parallax="0.15"></div>
+    <div class="mountain-mid" data-parallax="0.25"></div>
+    <div class="mountain-near" data-parallax="0.4"></div>
+    <div style="position:absolute;bottom:0;left:0;right:0;">
+      <div class="tree-layer-back"></div>
+      <div class="tree-layer-front"></div>
+    </div>
+    <div class="mist mist-1"></div>
+    <div class="mist mist-2"></div>
+    <div class="mist mist-3"></div>
+    <div class="bird" style="top:25%;animation-duration:18s;"></div>
+    <div class="bird" style="top:28%;animation-duration:22s;animation-delay:-8s;opacity:0.4;transform:scale(0.7);"></div>
+    <div class="bird" style="top:23%;animation-duration:25s;animation-delay:-15s;opacity:0.3;transform:scale(0.5);"></div>
+    <div class="hero-content" data-parallax="0.05">
+      <div class="hero-eyebrow">An immersive experience</div>
+      <h1 class="hero-title">NATURE<span>Breathe. Feel. Wander.</span></h1>
+      <div class="hero-scroll">
+        <div class="scroll-line"></div>
+        <span>Scroll to explore</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOREST -->
+  <section class="section" id="forest-section">
+    <div style="position:absolute;inset:0;background:linear-gradient(180deg,#030f05 0%,#071509 30%,#0a1f0d 70%,#030f05 100%);"></div>
+    <div class="forest-canopy" data-parallax="0.3"></div>
+    <div class="forest-shaft"></div>
+    <div style="position:absolute;top:0;left:30%;transform:translateX(-50%);width:100px;height:60%;background:linear-gradient(180deg,rgba(255,220,100,0.03) 0%,transparent 100%);clip-path:polygon(25% 0%,75% 0%,90% 100%,10% 100%);animation:shaftPulse 7s ease-in-out infinite reverse;filter:blur(8px);"></div>
+    <div style="position:absolute;bottom:0;left:-5%;right:-5%;height:40%;background:radial-gradient(ellipse at center bottom,#0d2b14 0%,#030f05 60%);clip-path:polygon(0% 100%,0% 40%,5% 55%,10% 35%,20% 50%,30% 30%,45% 55%,60% 25%,75% 50%,90% 35%,100% 55%,100% 100%);"></div>
+    <div class="floating-leaf" style="left:10%;animation-duration:8s;">🍃</div>
+    <div class="floating-leaf" style="left:25%;animation-duration:11s;animation-delay:-3s;font-size:0.8rem;">🍂</div>
+    <div class="floating-leaf" style="left:60%;animation-duration:9s;animation-delay:-5s;">🍃</div>
+    <div class="floating-leaf" style="left:80%;animation-duration:13s;animation-delay:-7s;font-size:0.7rem;">🌿</div>
+    <div class="section-content">
+      <div class="glass-card reveal">
+        <div class="section-number">01 / FOREST</div>
+        <h2 class="section-title">The Ancient<br><em>Grove</em></h2>
+        <p class="section-text">Where light filters through ten thousand leaves,<br>and the air carries the scent of earth and rain.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- OCEAN -->
+  <section class="section" id="ocean-section">
+    <div class="ocean-bg"></div>
+    <div class="waterfall" data-parallax="0.2">
+      <div class="waterfall-stream"></div>
+      <div style="position:absolute;bottom:0;left:-20px;right:-20px;height:40px;background:radial-gradient(ellipse,rgba(200,230,255,0.3) 0%,transparent 70%);animation:waterfallMist 1.5s ease-in-out infinite alternate;filter:blur(5px);"></div>
+    </div>
+    <div style="position:absolute;bottom:0;left:-5%;right:-5%;height:35%;">
+      <div class="wave wave-1"></div>
+      <div class="wave wave-2"></div>
+      <div class="wave wave-3"></div>
+      <div class="wave wave-4"></div>
+    </div>
+    <div style="position:absolute;bottom:45%;left:-10%;right:-10%;height:2px;background:linear-gradient(90deg,transparent,rgba(100,200,255,0.08),transparent);animation:shimmerMove 3s linear infinite;"></div>
+    <div style="position:absolute;bottom:42%;left:-10%;right:-10%;height:2px;background:linear-gradient(90deg,transparent,rgba(100,200,255,0.06),transparent);animation:shimmerMove 4s linear infinite;animation-delay:-1s;opacity:0.6;"></div>
+    <div class="section-content">
+      <div class="glass-card reveal" style="--glass:rgba(10,30,60,0.3);">
+        <div class="section-number">02 / OCEAN</div>
+        <h2 class="section-title" style="background:linear-gradient(180deg,#a8d8f0,#6bb5e8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Eternal<br><em>Waters</em></h2>
+        <p class="section-text">The ocean remembers every shore it has touched,<br>every storm it has weathered, every secret drowned.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MOUNTAINS -->
+  <section class="section" id="mountain-section">
+    <div class="mountain-bg-full"></div>
+    <div style="position:absolute;bottom:0;left:0;right:0;height:70%;background:linear-gradient(180deg,transparent 0%,rgba(15,25,60,0.8) 60%,#050a15 100%);clip-path:polygon(0% 100%,5% 50%,10% 65%,18% 30%,25% 45%,35% 15%,45% 40%,50% 10%,55% 38%,65% 18%,75% 45%,82% 28%,90% 50%,95% 38%,100% 55%,100% 100%);" data-parallax="0.2"></div>
+    <div style="position:absolute;bottom:55%;left:49%;transform:translateX(-50%);width:60px;height:40px;background:linear-gradient(180deg,rgba(255,255,255,0.6) 0%,transparent 100%);clip-path:polygon(50% 0%,20% 80%,80% 80%);filter:blur(2px);opacity:0.7;"></div>
+    <div class="aurora"></div>
+    <div class="aurora" style="background:linear-gradient(180deg,rgba(0,150,200,0.0) 0%,rgba(0,150,200,0.04) 30%,rgba(200,0,150,0.02) 60%,transparent 100%);animation-delay:-6s;animation-duration:16s;"></div>
+    <div class="section-content">
+      <div class="glass-card reveal">
+        <div class="section-number">03 / MOUNTAINS</div>
+        <h2 class="section-title" style="background:linear-gradient(180deg,#e8eaff,#a8b4d8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Above the<br><em>Clouds</em></h2>
+        <p class="section-text">Where the air thins and the world below becomes a dream,<br>silence becomes the loudest sound you've ever heard.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- NIGHT -->
+  <section class="section" id="night-section">
+    <div class="night-bg"></div>
+    <div class="milky-way"></div>
+    <div class="aurora" style="background:linear-gradient(180deg,rgba(0,220,120,0.0) 0%,rgba(0,220,120,0.07) 20%,rgba(100,0,220,0.04) 50%,transparent 100%);"></div>
+    <div class="firefly" style="left:15%;top:40%;width:4px;height:4px;animation-duration:6s,3s;"></div>
+    <div class="firefly" style="left:30%;top:60%;width:3px;height:3px;animation-duration:8s,4s;animation-delay:-2s;"></div>
+    <div class="firefly" style="left:70%;top:35%;width:5px;height:5px;animation-duration:7s,2s;animation-delay:-3s;"></div>
+    <div class="firefly" style="left:80%;top:55%;width:3px;height:3px;animation-duration:9s,3.5s;animation-delay:-1s;"></div>
+    <div class="firefly" style="left:50%;top:70%;width:4px;height:4px;animation-duration:5s,2.5s;animation-delay:-4s;"></div>
+    <div style="position:absolute;top:15%;right:20%;width:70px;height:70px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff8e0 0%,#e8e0d0 50%,#d0c8b8 100%);box-shadow:0 0 40px 15px rgba(255,245,200,0.2),0 0 80px 30px rgba(255,240,180,0.08);animation:celestialPulse 6s ease-in-out infinite;" data-parallax="0.15"></div>
+    <div style="position:absolute;bottom:0;left:-5%;right:-5%;height:25%;background:#020108;clip-path:polygon(0% 100%,0% 60%,5% 75%,12% 40%,18% 60%,25% 30%,35% 55%,45% 25%,55% 50%,65% 20%,75% 48%,85% 32%,95% 55%,100% 42%,100% 100%);" data-parallax="-0.05"></div>
+    <div class="section-content">
+      <div class="glass-card reveal" style="--glass:rgba(10,5,25,0.3);">
+        <div class="section-number">04 / NIGHT</div>
+        <h2 class="section-title" style="background:linear-gradient(180deg,#e0d8ff,#a888cc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">The Infinite<br><em>Night</em></h2>
+        <p class="section-text">Ten thousand stars above, a thousand fireflies below.<br>You are both the watcher and the watched.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ NEW: DESERT ═══ -->
+  <section class="section" id="desert-section">
+    <div class="desert-sky"></div>
+    <div class="desert-sun" data-parallax="0.2"></div>
+    <!-- Heat shimmer lines -->
+    <div class="heat-shimmer" style="animation-duration:2.8s;"></div>
+    <div class="heat-shimmer" style="animation-duration:3.2s;animation-delay:-1s;bottom:33%;"></div>
+    <div class="heat-shimmer" style="animation-duration:2.5s;animation-delay:-2s;bottom:36%;height:2px;"></div>
+    <div class="heat-shimmer" style="animation-duration:4s;animation-delay:-0.5s;bottom:39%;"></div>
+    <!-- Meteors in twilight sky -->
+    <div class="meteor" style="top:5%;left:20%;animation-duration:8s;animation-delay:0s;"></div>
+    <div class="meteor" style="top:8%;left:60%;animation-duration:12s;animation-delay:-4s;"></div>
+    <div class="meteor" style="top:3%;left:80%;animation-duration:9s;animation-delay:-7s;"></div>
+    <!-- Cactus silhouettes -->
+    <svg style="position:absolute;bottom:28%;left:8%;height:120px;opacity:0.9;" viewBox="0 0 60 120" fill="#1a0a00">
+      <rect x="25" y="40" width="10" height="80"/>
+      <rect x="5" y="60" width="30" height="8" rx="4"/>
+      <rect x="5" y="55" width="8" height="25" rx="4"/>
+      <rect x="35" y="70" width="20" height="8" rx="4"/>
+      <rect x="47" y="65" width="8" height="20" rx="4"/>
+      <ellipse cx="30" cy="40" rx="6" ry="8"/>
+    </svg>
+    <svg style="position:absolute;bottom:28%;right:12%;height:90px;opacity:0.85;" viewBox="0 0 40 90" fill="#1a0a00">
+      <rect x="15" y="30" width="10" height="60"/>
+      <rect x="2" y="45" width="22" height="7" rx="3"/>
+      <rect x="2" y="40" width="7" height="20" rx="3"/>
+      <ellipse cx="20" cy="30" rx="5" ry="7"/>
+    </svg>
+    <!-- Mirage -->
+    <div class="mirage"></div>
+    <!-- Dust devil -->
+    <div class="dust-devil" style="animation-duration:25s;">
+      <div class="dust-devil-layer" style="height:60px;animation-duration:1s;opacity:0.6;"></div>
+      <div class="dust-devil-layer" style="height:40px;animation-duration:0.8s;margin-top:-20px;opacity:0.4;"></div>
+      <div class="dust-devil-layer" style="height:25px;animation-duration:0.6s;margin-top:-15px;opacity:0.3;"></div>
+    </div>
+    <!-- Sand particles -->
+    <div class="sand-particle" style="width:3px;height:3px;bottom:30%;left:5%;animation-duration:4s;animation-delay:0s;"></div>
+    <div class="sand-particle" style="width:2px;height:2px;bottom:32%;left:15%;animation-duration:6s;animation-delay:-2s;opacity:0.5;"></div>
+    <div class="sand-particle" style="width:4px;height:4px;bottom:31%;left:40%;animation-duration:5s;animation-delay:-1s;opacity:0.7;"></div>
+    <div class="sand-particle" style="width:2px;height:2px;bottom:29%;left:70%;animation-duration:7s;animation-delay:-3s;opacity:0.4;"></div>
+    <!-- Dunes -->
+    <div class="sand-dunes"></div>
+    <div class="sand-dunes-2"></div>
+    <div class="section-content">
+      <div class="glass-card reveal" style="background:rgba(80,30,0,0.2);border-color:rgba(255,150,50,0.15);">
+        <div class="section-number" style="color:rgba(255,150,50,0.4);">05 / DESERT</div>
+        <h2 class="section-title" style="background:linear-gradient(180deg,#ffd080,#ff8800);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">The Eternal<br><em>Silence</em></h2>
+        <p class="section-text">In the vast emptiness where the sun reigns absolute,<br>sand remembers every wind that ever passed through.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ NEW: UNDERWATER ═══ -->
+  <section class="section" id="underwater-section">
+    <div class="underwater-bg"></div>
+    <!-- Light shafts -->
+    <div class="water-shaft"></div>
+    <div class="water-shaft-2"></div>
+    <!-- Caustics -->
+    <div class="caustic" style="width:80px;height:80px;top:20%;left:20%;animation-duration:4s;animation-delay:0s;"></div>
+    <div class="caustic" style="width:50px;height:50px;top:35%;left:50%;animation-duration:5s;animation-delay:-2s;"></div>
+    <div class="caustic" style="width:120px;height:120px;top:15%;left:65%;animation-duration:6s;animation-delay:-1s;"></div>
+    <div class="caustic" style="width:60px;height:60px;top:50%;left:35%;animation-duration:3.5s;animation-delay:-3s;"></div>
+    <div class="caustic" style="width:90px;height:90px;top:60%;left:75%;animation-duration:4.5s;animation-delay:-1.5s;"></div>
+    <!-- Bioluminescent plankton -->
+    <div class="biolum" style="width:6px;height:6px;left:10%;top:30%;background:rgba(0,200,255,0.8);box-shadow:0 0 8px 3px rgba(0,200,255,0.5);animation-duration:5s,2s;"></div>
+    <div class="biolum" style="width:4px;height:4px;left:25%;top:55%;background:rgba(100,255,200,0.8);box-shadow:0 0 6px 2px rgba(100,255,200,0.5);animation-duration:7s,3s;animation-delay:-2s;"></div>
+    <div class="biolum" style="width:8px;height:8px;left:70%;top:40%;background:rgba(150,100,255,0.8);box-shadow:0 0 10px 4px rgba(150,100,255,0.5);animation-duration:6s,2.5s;animation-delay:-1s;"></div>
+    <div class="biolum" style="width:5px;height:5px;left:85%;top:25%;background:rgba(0,255,150,0.8);box-shadow:0 0 8px 3px rgba(0,255,150,0.5);animation-duration:8s,4s;animation-delay:-3s;"></div>
+    <div class="biolum" style="width:4px;height:4px;left:45%;top:70%;background:rgba(50,150,255,0.8);box-shadow:0 0 6px 2px rgba(50,150,255,0.5);animation-duration:4s,1.5s;animation-delay:-4s;"></div>
+    <div class="biolum" style="width:6px;height:6px;left:60%;top:65%;background:rgba(200,50,255,0.6);box-shadow:0 0 8px 3px rgba(200,50,255,0.4);animation-duration:9s,3s;animation-delay:-2s;"></div>
+    <!-- Bubbles -->
+    <div class="bubble" style="width:12px;height:12px;left:20%;bottom:10%;animation-duration:6s;animation-delay:0s;"></div>
+    <div class="bubble" style="width:8px;height:8px;left:40%;bottom:5%;animation-duration:8s;animation-delay:-3s;"></div>
+    <div class="bubble" style="width:15px;height:15px;left:60%;bottom:15%;animation-duration:7s;animation-delay:-1s;"></div>
+    <div class="bubble" style="width:6px;height:6px;left:75%;bottom:8%;animation-duration:5s;animation-delay:-4s;"></div>
+    <div class="bubble" style="width:10px;height:10px;left:85%;bottom:12%;animation-duration:9s;animation-delay:-2s;"></div>
+    <div class="bubble" style="width:7px;height:7px;left:30%;bottom:20%;animation-duration:11s;animation-delay:-6s;"></div>
+    <!-- Jellyfish -->
+    <div class="jellyfish" style="left:15%;top:25%;animation-duration:6s;animation-delay:0s;">
+      <div class="jellyfish-body" style="width:60px;height:45px;"></div>
+      <div class="jellyfish-tentacle" style="left:10px;animation-duration:2s;"></div>
+      <div class="jellyfish-tentacle" style="left:20px;animation-duration:2.3s;animation-delay:-1s;"></div>
+      <div class="jellyfish-tentacle" style="left:30px;animation-duration:1.8s;animation-delay:-0.5s;"></div>
+      <div class="jellyfish-tentacle" style="left:40px;animation-duration:2.5s;animation-delay:-1.5s;"></div>
+    </div>
+    <div class="jellyfish" style="left:72%;top:15%;animation-duration:8s;animation-delay:-3s;">
+      <div class="jellyfish-body" style="width:40px;height:30px;background:radial-gradient(ellipse at 40% 40%,rgba(100,200,255,0.4) 0%,rgba(50,100,200,0.2) 50%,rgba(20,50,150,0.1) 100%);border-color:rgba(100,200,255,0.3);box-shadow:inset 0 0 15px rgba(100,200,255,0.2),0 0 25px rgba(80,180,255,0.3);"></div>
+      <div class="jellyfish-tentacle" style="left:5px;animation-duration:2.2s;"></div>
+      <div class="jellyfish-tentacle" style="left:15px;animation-duration:1.9s;animation-delay:-1s;"></div>
+      <div class="jellyfish-tentacle" style="left:25px;animation-duration:2.4s;animation-delay:-0.5s;"></div>
+    </div>
+    <!-- Fish shoals -->
+    <div class="fish" style="top:35%;animation-duration:12s;animation-delay:0s;">
+      <div class="fish-body"><div class="fish-tail"></div></div>
+    </div>
+    <div class="fish" style="top:38%;animation-duration:12s;animation-delay:-0.3s;transform:scale(0.8);">
+      <div class="fish-body"><div class="fish-tail"></div></div>
+    </div>
+    <div class="fish" style="top:36%;animation-duration:12s;animation-delay:-0.6s;transform:scale(0.9);">
+      <div class="fish-body"><div class="fish-tail"></div></div>
+    </div>
+    <div class="fish" style="top:60%;animation-duration:18s;animation-delay:-5s;transform:scaleX(-1);">
+      <div class="fish-body" style="background:rgba(255,150,100,0.5);"><div class="fish-tail" style="border-left-color:rgba(255,150,100,0.5);"></div></div>
+    </div>
+    <!-- Seaweed -->
+    <div class="seaweed" style="left:5%;animation-duration:3s;height:100px;">
+      <div class="seaweed-seg" style="height:20px;border-radius:50% 0 50% 0;"></div>
+      <div class="seaweed-seg" style="height:20px;border-radius:0 50% 0 50%;"></div>
+      <div class="seaweed-seg" style="height:20px;border-radius:50% 0 50% 0;"></div>
+      <div class="seaweed-seg" style="height:20px;border-radius:0 50% 0 50%;"></div>
+      <div class="seaweed-seg" style="height:20px;border-radius:50% 50% 0 0;"></div>
+    </div>
+    <div class="seaweed" style="left:8%;animation-duration:4s;animation-delay:-1s;height:70px;">
+      <div class="seaweed-seg" style="height:18px;border-radius:0 50% 0 50%;"></div>
+      <div class="seaweed-seg" style="height:18px;border-radius:50% 0 50% 0;"></div>
+      <div class="seaweed-seg" style="height:18px;border-radius:0 50% 0 50%;"></div>
+      <div class="seaweed-seg" style="height:16px;border-radius:50% 50% 0 0;"></div>
+    </div>
+    <div class="seaweed" style="right:8%;animation-duration:3.5s;animation-delay:-2s;height:90px;">
+      <div class="seaweed-seg" style="height:22px;border-radius:50% 0 50% 0;"></div>
+      <div class="seaweed-seg" style="height:22px;border-radius:0 50% 0 50%;"></div>
+      <div class="seaweed-seg" style="height:22px;border-radius:50% 0 50% 0;"></div>
+      <div class="seaweed-seg" style="height:24px;border-radius:50% 50% 0 0;"></div>
+    </div>
+    <!-- Seafloor -->
+    <div style="position:absolute;bottom:0;left:0;right:0;height:20%;background:linear-gradient(180deg,#001a2e 0%,#000a15 100%);clip-path:polygon(0% 100%,0% 50%,5% 60%,10% 40%,20% 55%,30% 35%,45% 50%,60% 30%,75% 48%,90% 32%,100% 50%,100% 100%);"></div>
+    <div class="deep-glow"></div>
+    <div class="section-content">
+      <div class="glass-card reveal" style="background:rgba(0,20,50,0.3);border-color:rgba(50,150,255,0.15);">
+        <div class="section-number" style="color:rgba(50,150,255,0.4);">06 / DEEP SEA</div>
+        <h2 class="section-title" style="background:linear-gradient(180deg,#80d0ff,#2080cc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">The Abyss<br><em>Glows</em></h2>
+        <p class="section-text">In the lightless deep where pressure becomes silence,<br>life finds a way to shine — beautiful and alien.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ NEW: VOLCANO ═══ -->
+  <section class="section" id="volcano-section">
+    <div class="volcano-bg"></div>
+    <div class="lava-sky"></div>
+    <!-- Smoke plumes -->
+    <div class="smoke-plume"></div>
+    <div class="smoke-plume smoke-plume-2"></div>
+    <!-- Volcano mountain shape -->
+    <div class="volcano-mountain"></div>
+    <!-- Crater glow -->
+    <div class="volcano-crater"></div>
+    <!-- Lava rivers -->
+    <div class="lava-river" style="left:42%;height:35%;bottom:36%;transform:rotate(8deg);"></div>
+    <div class="lava-river" style="left:56%;height:28%;bottom:36%;transform:rotate(-10deg);animation-delay:-0.5s;width:6px;"></div>
+    <div class="lava-river" style="left:38%;height:20%;bottom:36%;transform:rotate(20deg);animation-delay:-1s;width:5px;opacity:0.7;"></div>
+    <!-- Lava blobs erupting -->
+    <div class="lava-blob" id="blob-container" style="left:50%;bottom:65%;width:12px;height:12px;--ex:-80px;--ey:-180px;animation-duration:2.5s;animation-delay:0s;"></div>
+    <div class="lava-blob" style="left:49%;bottom:65%;width:8px;height:8px;--ex:60px;--ey:-160px;animation-duration:3s;animation-delay:-1s;"></div>
+    <div class="lava-blob" style="left:51%;bottom:65%;width:15px;height:15px;--ex:-120px;--ey:-140px;animation-duration:2s;animation-delay:-0.5s;"></div>
+    <div class="lava-blob" style="left:50%;bottom:65%;width:10px;height:10px;--ex:100px;--ey:-200px;animation-duration:3.5s;animation-delay:-2s;"></div>
+    <div class="lava-blob" style="left:50%;bottom:65%;width:6px;height:6px;--ex:30px;--ey:-120px;animation-duration:1.8s;animation-delay:-1.5s;"></div>
+    <div class="lava-blob" style="left:50%;bottom:65%;width:18px;height:18px;--ex:-50px;--ey:-220px;animation-duration:4s;animation-delay:-3s;"></div>
+    <!-- Embers -->
+    <div class="ember" style="left:50%;bottom:66%;width:4px;height:4px;background:radial-gradient(#ffee00,#ff6600);box-shadow:0 0 6px rgba(255,200,0,0.8);--emx:-60px;--emy:-120px;animation-duration:2s;animation-delay:0s;"></div>
+    <div class="ember" style="left:49%;bottom:66%;width:3px;height:3px;background:radial-gradient(#ffcc00,#ff4400);box-shadow:0 0 4px rgba(255,150,0,0.8);--emx:80px;--emy:-100px;animation-duration:2.5s;animation-delay:-0.8s;"></div>
+    <div class="ember" style="left:51%;bottom:66%;width:5px;height:5px;background:radial-gradient(#ffff00,#ff8800);box-shadow:0 0 8px rgba(255,220,0,0.8);--emx:-100px;--emy:-180px;animation-duration:1.5s;animation-delay:-1.3s;"></div>
+    <div class="ember" style="left:50%;bottom:66%;width:2px;height:2px;background:#ffee44;box-shadow:0 0 4px rgba(255,220,50,0.9);--emx:120px;--emy:-150px;animation-duration:3s;animation-delay:-2s;"></div>
+    <div class="ember" style="left:50%;bottom:66%;width:4px;height:4px;background:radial-gradient(#ff9900,#cc3300);box-shadow:0 0 6px rgba(255,100,0,0.7);--emx:-30px;--emy:-200px;animation-duration:2.2s;animation-delay:-0.5s;"></div>
+    <!-- Ash particles -->
+    <div class="ash-particle" style="width:4px;height:4px;left:45%;top:20%;--ax:60px;animation-duration:8s;animation-delay:0s;"></div>
+    <div class="ash-particle" style="width:6px;height:6px;left:55%;top:15%;--ax:-80px;animation-duration:11s;animation-delay:-3s;opacity:0.5;"></div>
+    <div class="ash-particle" style="width:3px;height:3px;left:42%;top:25%;--ax:40px;animation-duration:7s;animation-delay:-5s;opacity:0.6;"></div>
+    <div class="ash-particle" style="width:5px;height:5px;left:58%;top:18%;--ax:-50px;animation-duration:9s;animation-delay:-1s;"></div>
+    <div class="ash-particle" style="width:4px;height:4px;left:48%;top:22%;--ax:90px;animation-duration:12s;animation-delay:-6s;opacity:0.4;"></div>
+    <div class="ash-particle" style="width:7px;height:7px;left:52%;top:12%;--ax:-110px;animation-duration:10s;animation-delay:-2s;opacity:0.5;"></div>
+    <!-- Lava pool -->
+    <div class="lava-pool"></div>
+    <!-- Lava ripples -->
+    <div class="lava-ripple" style="animation-duration:3s;animation-delay:0s;"></div>
+    <div class="lava-ripple" style="animation-duration:3s;animation-delay:-1s;"></div>
+    <div class="lava-ripple" style="animation-duration:3s;animation-delay:-2s;"></div>
+    <div class="section-content" style="padding-top:0;position:relative;z-index:5;">
+      <div class="glass-card reveal" style="background:rgba(50,10,0,0.3);border-color:rgba(255,80,0,0.2);">
+        <div class="section-number" style="color:rgba(255,100,50,0.4);">07 / VOLCANO</div>
+        <h2 class="section-title" style="background:linear-gradient(180deg,#ffee88,#ff4400);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Earth's<br><em>Fury</em></h2>
+        <p class="section-text">The planet breathes fire and reshapes itself,<br>reminding all that it was here long before us.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- END -->
+  <section class="section" id="end-section" style="min-height:60vh;">
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,#0a1a0e 0%,#010805 100%);"></div>
+    <div style="position:absolute;bottom:0;left:0;right:0;height:50%;background:repeating-linear-gradient(90deg,#020a04 0px,#020a04 3px,transparent 3px,transparent 30px);clip-path:polygon(0% 100%,0% 80%,3% 70%,7% 80%,10% 60%,15% 78%,20% 55%,25% 72%,30% 50%,35% 70%,40% 48%,45% 68%,50% 45%,55% 65%,60% 50%,65% 70%,70% 45%,75% 68%,80% 52%,85% 72%,90% 58%,95% 75%,100% 60%,100% 100%);opacity:0.5;"></div>
+    <div style="position:relative;z-index:5;text-align:center;" class="reveal">
+      <div class="end-title">The World Awaits</div>
+      <div class="end-sub">Step outside. It's all real.</div>
+      <div style="margin-top:3rem;width:1px;height:80px;background:linear-gradient(180deg,rgba(255,255,255,0.3),transparent);margin-left:auto;margin-right:auto;"></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const state = {
+  soundOn: false, nightMode: false, rainOn: false, snowOn: false, windOn: false,
+  mouseX: 0, mouseY: 0, targetMouseX: 0, targetMouseY: 0, scrollY: 0,
+  loaded: false, audioCtx: null, gainNode: null,
+};
+
+const $ = id => document.getElementById(id);
+const $$ = sel => document.querySelectorAll(sel);
+
+// Loading
+(function() {
+  const canvas = $('loading-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  const w = canvas.width, h = canvas.height;
+  const particles = Array.from({length:80}, () => ({
+    x: Math.random()*w, y: h*0.5+Math.random()*h*0.5,
+    vx: (Math.random()-0.5)*0.5, vy: -Math.random()*0.3-0.1,
+    size: Math.random()*100+50, alpha: Math.random()*0.06+0.01
+  }));
+  let frame = 0;
+  function draw() {
+    ctx.fillStyle='#020805'; ctx.fillRect(0,0,w,h);
+    particles.forEach(p => {
+      const g = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size);
+      g.addColorStop(0,`rgba(100,180,120,${p.alpha})`); g.addColorStop(1,'transparent');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2); ctx.fill();
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.y+p.size<0){p.y=h+p.size; p.x=Math.random()*w;}
+    });
+    frame++; if(!state.loaded) requestAnimationFrame(draw);
+  }
+  draw();
+  setTimeout(() => {
+    const ls=$('loading-screen');
+    ls.style.transition='opacity 1.5s ease,transform 1.5s ease';
+    ls.style.opacity='0'; ls.style.transform='scale(1.02)';
+    setTimeout(()=>{ls.style.display='none'; state.loaded=true;}, 1500);
+  }, 3800);
+})();
+
+// Cursor
+(function() {
+  const cursor=$('cursor'), trail=$('cursor-trail');
+  let tx=0,ty=0;
+  document.addEventListener('mousemove', e => {
+    state.targetMouseX=e.clientX; state.targetMouseY=e.clientY;
+    cursor.style.left=e.clientX+'px'; cursor.style.top=e.clientY+'px';
+  });
+  function updateTrail() {
+    tx+=(state.targetMouseX-tx)*0.12; ty+=(state.targetMouseY-ty)*0.12;
+    trail.style.left=tx+'px'; trail.style.top=ty+'px';
+    requestAnimationFrame(updateTrail);
+  }
+  updateTrail();
+  document.querySelectorAll('a,button,.dot,.toggle-btn,.weather-btn').forEach(el => {
+    el.addEventListener('mouseenter',()=>{cursor.style.width='6px';cursor.style.height='6px';trail.style.width='60px';trail.style.height='60px';});
+    el.addEventListener('mouseleave',()=>{cursor.style.width='12px';cursor.style.height='12px';trail.style.width='40px';trail.style.height='40px';});
+  });
+})();
+
+// Stars
+(function() {
+  const canvas=$('stars-canvas'), ctx=canvas.getContext('2d');
+  let w,h;
+  function resize(){w=canvas.width=window.innerWidth; h=canvas.height=window.innerHeight;}
+  resize(); window.addEventListener('resize',resize);
+  const stars=Array.from({length:300},()=>({
+    x:Math.random(), y:Math.random()*0.7,
+    size:Math.random()*1.5+0.2, alpha:Math.random()*0.8+0.2,
+    speed:Math.random()*0.02+0.005, phase:Math.random()*Math.PI*2
+  }));
+  let frame=0;
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    stars.forEach(s=>{
+      const a=s.alpha*(0.6+0.4*Math.sin(frame*s.speed+s.phase));
+      ctx.beginPath(); ctx.arc(s.x*w,s.y*h,s.size,0,Math.PI*2);
+      ctx.fillStyle=`rgba(255,255,255,${a})`; ctx.fill();
+    });
+    frame++; requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// Particles
+(function() {
+  const canvas=$('particles-canvas'), ctx=canvas.getContext('2d');
+  let w,h;
+  function resize(){w=canvas.width=window.innerWidth; h=canvas.height=window.innerHeight;}
+  resize(); window.addEventListener('resize',resize);
+
+  class Particle {
+    constructor(type){this.type=type; this.reset();}
+    reset(){
+      this.x=Math.random()*w; this.y=-20; this.size=Math.random()*6+2;
+      this.vx=(Math.random()-0.5)*1.5; this.vy=Math.random()*0.8+0.2;
+      this.rotation=Math.random()*Math.PI*2; this.rotSpeed=(Math.random()-0.5)*0.05;
+      this.alpha=Math.random()*0.6+0.3; this.swayAmp=Math.random()*30;
+      this.swayFreq=Math.random()*0.02+0.01; this.swayOffset=Math.random()*Math.PI*2;
+      this.life=0; this.maxLife=600+Math.random()*400;
+      if(this.type==='pollen'){this.size=Math.random()*3+1; this.vy=Math.random()*0.3+0.05; this.vx=(Math.random()-0.5)*0.8; this.alpha=Math.random()*0.4+0.1;}
+      else if(this.type==='firefly'){this.x=Math.random()*w; this.y=Math.random()*h; this.vx=(Math.random()-0.5)*0.5; this.vy=(Math.random()-0.5)*0.5; this.blinkSpeed=Math.random()*0.05+0.02; this.blinkPhase=Math.random()*Math.PI*2; this.maxLife=9999;}
+    }
+    update(frame){
+      if(this.type==='firefly'){
+        this.x+=this.vx+Math.sin(frame*0.01+this.swayOffset)*0.3;
+        this.y+=this.vy+Math.cos(frame*0.013+this.swayOffset)*0.3;
+        if(this.x<0)this.x=w; if(this.x>w)this.x=0;
+        if(this.y<0)this.y=h; if(this.y>h)this.y=0;
+        return;
+      }
+      const wx=state.windOn?Math.sin(frame*0.02)*1.5:0;
+      this.x+=this.vx+Math.sin(frame*this.swayFreq+this.swayOffset)*0.5+wx;
+      this.y+=this.vy; this.rotation+=this.rotSpeed; this.life++;
+      if(this.y>h+30||this.life>this.maxLife)this.reset();
+    }
+    draw(ctx,frame){
+      ctx.save(); ctx.translate(this.x,this.y); ctx.rotate(this.rotation); ctx.globalAlpha=this.alpha;
+      if(this.type==='leaf'){
+        const colors=['#2d6a35','#1a4a22','#4a8a3a','#3a7a30'];
+        ctx.fillStyle=colors[Math.floor(this.swayOffset*4)%4];
+        ctx.beginPath(); ctx.ellipse(0,0,this.size*1.5,this.size*0.7,0,0,Math.PI*2); ctx.fill();
+      }else if(this.type==='pollen'){
+        ctx.fillStyle='rgba(244,200,66,0.8)'; ctx.beginPath(); ctx.arc(0,0,this.size*0.5,0,Math.PI*2); ctx.fill();
+      }else if(this.type==='firefly'){
+        const blink=0.5+0.5*Math.sin(frame*this.blinkSpeed+this.blinkPhase);
+        ctx.globalAlpha=blink*0.9;
+        const grd=ctx.createRadialGradient(0,0,0,0,0,this.size*4);
+        grd.addColorStop(0,'rgba(180,255,80,1)'); grd.addColorStop(0.3,'rgba(150,255,60,0.6)'); grd.addColorStop(1,'transparent');
+        ctx.fillStyle=grd; ctx.beginPath(); ctx.arc(0,0,this.size*4,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='rgba(200,255,100,1)'; ctx.beginPath(); ctx.arc(0,0,this.size*0.5,0,Math.PI*2); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  const particles=[];
+  for(let i=0;i<25;i++){const p=new Particle('leaf');p.y=Math.random()*h;particles.push(p);}
+  for(let i=0;i<40;i++){const p=new Particle('pollen');p.y=Math.random()*h;particles.push(p);}
+  for(let i=0;i<20;i++)particles.push(new Particle('firefly'));
+
+  const snowP=[];
+  let frame=0;
+  function drawFrame(){
+    ctx.clearRect(0,0,w,h);
+    particles.forEach(p=>{p.update(frame);p.draw(ctx,frame);});
+    if(state.snowOn&&snowP.length<150)snowP.push({x:Math.random()*w,y:-10,size:Math.random()*3+1,vy:Math.random()*1+0.5,vx:(Math.random()-0.5)*0.5,alpha:Math.random()*0.6+0.3,sway:Math.random()*0.02,phase:Math.random()*Math.PI*2});
+    for(let i=snowP.length-1;i>=0;i--){
+      const s=snowP[i]; s.y+=s.vy; s.x+=s.vx+Math.sin(frame*s.sway+s.phase)*0.4;
+      if(s.y>h+10||!state.snowOn){snowP.splice(i,1);continue;}
+      ctx.save(); ctx.globalAlpha=s.alpha; ctx.fillStyle='rgba(220,235,255,0.9)';
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.size,0,Math.PI*2); ctx.fill(); ctx.restore();
+    }
+    frame++; requestAnimationFrame(drawFrame);
+  }
+  drawFrame();
+})();
+
+// Rain
+(function() {
+  const canvas=$('rain-canvas'), ctx=canvas.getContext('2d');
+  let w,h,drops=[];
+  function resize(){w=canvas.width=window.innerWidth; h=canvas.height=window.innerHeight;}
+  resize(); window.addEventListener('resize',resize);
+  function draw(){
+    if(!state.rainOn){ctx.clearRect(0,0,w,h);requestAnimationFrame(draw);return;}
+    for(let i=0;i<8;i++)drops.push({x:Math.random()*w,y:-20,vy:Math.random()*10+8,vx:Math.random()*2-1,length:Math.random()*20+10,alpha:Math.random()*0.4+0.2,width:Math.random()*0.5+0.3});
+    ctx.clearRect(0,0,w,h);
+    for(let i=drops.length-1;i>=0;i--){
+      const d=drops[i]; d.y+=d.vy; d.x+=d.vx;
+      ctx.save(); ctx.globalAlpha=d.alpha; ctx.lineWidth=d.width; ctx.strokeStyle='rgba(150,200,255,0.5)'; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(d.x,d.y); ctx.lineTo(d.x+d.vx*2,d.y+d.length); ctx.stroke(); ctx.restore();
+      if(d.y>h+d.length)drops.splice(i,1);
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// Parallax
+(function() {
+  let mx=0,my=0,cx=0,cy=0;
+  document.addEventListener('mousemove',e=>{mx=(e.clientX/window.innerWidth-0.5)*2; my=(e.clientY/window.innerHeight-0.5)*2;});
+  function update(){
+    cx+=(mx-cx)*0.08; cy+=(my-cy)*0.08;
+    $$('[data-parallax]').forEach(el=>{
+      const s=parseFloat(el.dataset.parallax)||0;
+      el.style.transform=`translate(${cx*s*30}px,${cy*s*20}px)`;
+    });
+    state.mouseX=cx; state.mouseY=cy;
+    requestAnimationFrame(update);
+  }
+  update();
+})();
+
+// Scroll
+(function() {
+  const progressBar=$('progress-bar');
+  const dots=$$('.dot');
+  const sections=['hero','forest-section','ocean-section','mountain-section','night-section','desert-section','underwater-section','volcano-section'];
+  function onScroll(){
+    state.scrollY=window.scrollY;
+    const docH=document.documentElement.scrollHeight-window.innerHeight;
+    progressBar.style.width=(state.scrollY/docH*100)+'%';
+    $$('.reveal,.reveal-left,.reveal-right').forEach(el=>{
+      if(el.getBoundingClientRect().top<window.innerHeight*0.85)el.classList.add('visible');
+    });
+    sections.forEach((id,i)=>{
+      const el=$(id); if(!el)return;
+      const rect=el.getBoundingClientRect();
+      if(rect.top<=window.innerHeight*0.5&&rect.bottom>=window.innerHeight*0.5){
+        dots.forEach(d=>d.classList.remove('active'));
+        if(dots[i])dots[i].classList.add('active');
+        const sc=$('stars-canvas');
+        if(id==='night-section'||id==='mountain-section'||id==='desert-section')sc.style.opacity='0.8';
+        else sc.style.opacity='0';
+      }
+    });
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});
+  onScroll();
+  dots.forEach((dot,i)=>{
+    dot.addEventListener('click',()=>{const t=$(dot.dataset.target);if(t)t.scrollIntoView({behavior:'smooth'});});
+  });
+})();
+
+// Sound
+(function() {
+  function createAmbient(){
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    state.audioCtx=ctx;
+    const master=ctx.createGain(); master.gain.value=0; master.connect(ctx.destination); state.gainNode=master;
+    function noise(freq,q,vol){
+      const buf=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);
+      const d=buf.getChannelData(0);
+      for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+      const src=ctx.createBufferSource(); src.buffer=buf; src.loop=true;
+      const f=ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=q;
+      const g=ctx.createGain(); g.gain.value=vol;
+      src.connect(f); f.connect(g); g.connect(master); src.start();
+    }
+    noise(400,0.5,0.04); noise(1800,1,0.02);
+    const osc=ctx.createOscillator(); osc.type='sine'; osc.frequency.value=60;
+    const og=ctx.createGain(); og.gain.value=0.006;
+    osc.connect(og); og.connect(master); osc.start();
+    function bird(){
+      if(!state.soundOn){setTimeout(bird,2000);return;}
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      const f=1200+Math.random()*1000; o.frequency.value=f; o.type='sine';
+      g.gain.setValueAtTime(0,ctx.currentTime); g.gain.linearRampToValueAtTime(0.02,ctx.currentTime+0.05);
+      g.gain.linearRampToValueAtTime(0,ctx.currentTime+0.15);
+      o.frequency.setValueAtTime(f,ctx.currentTime); o.frequency.linearRampToValueAtTime(f*1.3,ctx.currentTime+0.08);
+      o.connect(g); g.connect(master); o.start(); o.stop(ctx.currentTime+0.2);
+      setTimeout(bird,1000+Math.random()*5000);
+    }
+    bird();
+  }
+  $('sound-toggle').addEventListener('click',()=>{
+    if(!state.audioCtx)createAmbient();
+    state.soundOn=!state.soundOn;
+    const icon=$('sound-toggle').querySelector('.icon'), label=$('sound-label');
+    if(state.soundOn){
+      if(state.audioCtx.state==='suspended')state.audioCtx.resume();
+      state.gainNode.gain.linearRampToValueAtTime(1,state.audioCtx.currentTime+1);
+      icon.textContent='🔊'; label.textContent='Sound';
+    }else{
+      state.gainNode.gain.linearRampToValueAtTime(0,state.audioCtx.currentTime+1);
+      icon.textContent='🔇'; label.textContent='Muted';
+    }
+  });
+})();
+
+// Day/Night
+$('daynight-toggle').addEventListener('click',()=>{
+  state.nightMode=!state.nightMode;
+  document.body.classList.toggle('night-mode',state.nightMode);
+  $('daynight-icon').textContent=state.nightMode?'☀️':'🌙';
+  const c=$('celestial');
+  if(state.nightMode){c.style.background='radial-gradient(circle,#fff8e0 0%,#e8e0ff 40%,transparent 70%)';c.style.width='55px';c.style.height='55px';}
+  else{c.style.background='';c.style.width='';c.style.height='';}
+});
+
+// Weather
+$('rain-toggle').addEventListener('click',()=>{state.rainOn=!state.rainOn;$('rain-canvas').style.display=state.rainOn?'block':'none';$('rain-toggle').classList.toggle('active',state.rainOn);});
+$('snow-toggle').addEventListener('click',()=>{state.snowOn=!state.snowOn;$('snow-toggle').classList.toggle('active',state.snowOn);});
+$('wind-toggle').addEventListener('click',()=>{state.windOn=!state.windOn;$('wind-toggle').classList.toggle('active',state.windOn);});
+
+// Click ripple
+document.addEventListener('click',e=>{
+  if(e.target.closest('button,a'))return;
+  const r=document.createElement('div');
+  r.style.cssText=`position:fixed;left:${e.clientX}px;top:${e.clientY}px;width:4px;height:4px;border-radius:50%;border:1px solid rgba(255,255,255,0.4);transform:translate(-50%,-50%) scale(0);pointer-events:none;z-index:9999;animation:rippleOut 1s ease forwards;`;
+  document.body.appendChild(r);
+  setTimeout(()=>r.remove(),1000);
+});
+
+const rstyle=document.createElement('style');
+rstyle.textContent='@keyframes rippleOut{0%{transform:translate(-50%,-50%) scale(0);opacity:1;}100%{transform:translate(-50%,-50%) scale(30);opacity:0;}}@keyframes shimmerMove{0%{transform:translateX(-5%) scaleX(0.9);opacity:0;}30%{opacity:1;}70%{opacity:1;}100%{transform:translateX(5%) scaleX(1.1);opacity:0;}}@keyframes waterfallMist{0%{transform:scale(1);opacity:0.5;}100%{transform:scale(1.3);opacity:0.8;}}@keyframes celestialPulse{0%,100%{transform:translateX(-50%) scale(1);}50%{transform:translateX(-50%) scale(1.08);}}';
+document.head.appendChild(rstyle);
+
+// Spawn extra fireflies in night section
+const ns=$('night-section');
+if(ns){for(let i=0;i<15;i++){const ff=document.createElement('div');ff.className='firefly';ff.style.cssText=`left:${Math.random()*90+5}%;top:${Math.random()*60+20}%;width:${Math.random()*4+2}px;height:${Math.random()*4+2}px;animation-duration:${Math.random()*6+4}s,${Math.random()*2+2}s;animation-delay:-${Math.random()*8}s,-${Math.random()*2}s;`;ns.appendChild(ff);}}
+
+// Navbar hide/show
+let lastScroll=0;
+const nav=document.querySelector('nav');
+window.addEventListener('scroll',()=>{
+  const cur=window.scrollY;
+  nav.style.transform=cur>lastScroll&&cur>100?'translateY(-100%)':'translateY(0)';
+  lastScroll=cur;
+},{passive:true});
+
+// Main canvas glow
+(function(){
+  const canvas=$('main-canvas'), ctx=canvas.getContext('2d');
+  let w,h;
+  function resize(){w=canvas.width=window.innerWidth;h=canvas.height=window.innerHeight;}
+  resize(); window.addEventListener('resize',resize);
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    const gx=(state.mouseX*0.5+0.5)*w, gy=(state.mouseY*0.5+0.5)*h;
+    const g=ctx.createRadialGradient(gx,gy,0,gx,gy,200);
+    g.addColorStop(0,'rgba(255,255,255,0.02)'); g.addColorStop(1,'transparent');
+    ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();const t=document.querySelector(a.getAttribute('href'));if(t)t.scrollIntoView({behavior:'smooth'});});
+});
+
+console.log('%c🌿 INTO NATURE — Enhanced Edition','color:#a8e6a3;font-size:18px;font-weight:bold;');
+console.log('%c3 new realms: Desert 🏜️  |  Deep Sea 🌊  |  Volcano 🌋','color:#ff9944;font-size:12px;');
+</script>
+</body>
+</html>
